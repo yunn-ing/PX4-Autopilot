@@ -1,0 +1,9 @@
+#!/bin/sh
+#
+# board specific extras init
+#------------------------------------------------------------------------------
+
+atxxxx start -s
+
+# DShot telemetry is on UART7
+# dshot telemetry -d /dev/ttyS5

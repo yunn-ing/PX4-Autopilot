@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+# board specific sensors init
+#------------------------------------------------------------------------------
+
+board_adc start
+
+# IMU U6: ICM-42688-P on SPI1, CS=PC15, INT1=PB2
+icm42688p -s -b 1 -R 12 start
+
+# IMU U5: ICM-42688-P on SPI4, CS=PC13, INT1=PC14
+icm42688p -s -b 4 -R 26 start
+
+# Internal baro DPS368 on I2C2 addr 0x76 (118)
+dps310 -I -a 118 start

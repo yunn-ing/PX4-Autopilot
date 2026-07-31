@@ -43,6 +43,9 @@
 
 #include <drivers/drv_hrt.h>
 
+/* Entire file is only for NuttX protected/kernel builds */
+#if !defined(CONFIG_BUILD_FLAT) && defined(__PX4_NUTTX)
+
 #ifndef MODULE_NAME
 #  define MODULE_NAME "hrt_ioctl"
 #endif
@@ -80,8 +83,6 @@ void hrt_ioctl_init(void)
 	/* register ioctl callbacks */
 	px4_register_boardct_ioctl(_HRTIOCBASE, hrt_ioctl);
 }
-
-/* These functions are inlined in all but NuttX protected/kernel builds */
 
 latency_info_t get_latency(uint16_t bucket_idx, uint16_t counter_idx)
 {
@@ -170,3 +171,5 @@ hrt_ioctl(unsigned int cmd, unsigned long arg)
 
 	return OK;
 }
+
+#endif /* !defined(CONFIG_BUILD_FLAT) && defined(__PX4_NUTTX) */

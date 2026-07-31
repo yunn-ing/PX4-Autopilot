@@ -1,0 +1,324 @@
+{
+  "project": "PX4-Autopilot 自定义飞控固件编译 (myboard)",
+  "version": "1.0",
+  "last_updated": "2026-07-31",
+  "base_reference": "MicoAir H743 V2 (boards/micoair/h743-v2)",
+
+  "1_project_goal": {
+    "description": "为基于STM32H743VIH6(BGA100)的自定义飞控板编译PX4固件，使其USB串口可被地面站(QGC)识别连接，所有板载硬件驱动正常加载",
+    "target_board": "myboard/h743-slim",
+    "target_firmware": [
+      "myboard_h743-slim_bootloader (地址0x08000000)",
+      "myboard_h743-slim_default (地址0x08020000)"
+    ],
+    "flash_tool": "STM32CubeProgrammer (DFU模式: 按住K1→插USB→松K1)"
+  },
+
+  "2_directory_structure": {
+    "root": "boards/myboard/h743-slim/",
+    "src_dir": "boards/myboard/h743-slim/src/",
+    "nuttx_config_dir": "boards/myboard/h743-slim/nuttx-config/",
+    "init_dir": "boards/myboard/h743-slim/init/",
+    "key_source_files": [
+      "src/board_config.h",
+      "src/init.c",
+      "src/usb.c",
+      "src/led.c",
+      "src/spi.cpp",
+      "src/timer_config.cpp",
+      "src/i2c.cpp",
+      "src/sdio.c",
+      "src/bootloader_main.c",
+      "src/hw_config.h",
+      "nuttx-config/include/board.h",
+      "nuttx-config/include/board_dma_map.h",
+      "nuttx-config/nsh/defconfig",
+      "nuttx-config/bootloader/defconfig",
+      "init/rc.board_sensors",
+      "init/rc.board_defaults",
+      "default.px4board",
+      "bootloader.px4board",
+      "firmware.prototype"
+    ]
+  },
+
+  "3_completed_features": {
+    "source_files_modified": {
+      "board_config.h": {
+        "changes": [
+          "添加 BOARD_USB_VBUS_SENSE_DISABLED=1 (PE2是SPI3 CS2，不是VBUS)",
+          "LED: 仅保留 GPIO_nLED_RED(PE3) 和 GPIO_nLED_BLUE(PE4)，删除 GPIO_nLED_GREEN(PE2)",
+          "ADC: 6通道 — PC0(BAT1_V, 10k/1k分压), PC1(BAT1_I), PA4(BAT2_V, 20k/1k分压), PA7(BAT2_I), PC4(Airs, 20k/20k分压), PC5(RSSI, 200Ω串联)",
+          "新增 GPIO_CAN1_SILENT_S0(PD3) — CAN静默控制",
+          "新增 GPIO_VIDEO_PWR(PD10), GPIO_VIDEO_CAM(PD11)",
+          "蜂鸣器改为PA15 (原MicoAir为PD15)",
+          "DIRECT_PWM_OUTPUT_CHANNELS: 10→12",
+          "DIRECT_INPUT_TIMER_CHANNELS: 10→12",
+          "BOARD_NUM_IO_TIMERS: 5→4",
+          "RC_SERIAL_PORT: /dev/ttyS5→/dev/ttyS4",
+          "删除 GPIO_OTGFS_VBUS 定义",
+          "PX4_GPIO_INIT_LIST 更新: ADC_GPIO, CAN1_TX, CAN1_RX, CAN1_SILENT_S0, LED_RED, LED_BLUE, TONE_ALARM, VIDEO_PWR, VIDEO_CAM"
+        ]
+      },
+      "board.h": {
+        "changes": [
+          "USART2: PA3/PA2 → PD5/PD6 (USART2_RX_2, USART2_TX_2)",
+          "UART4: PA1/PA0 → PB8/PB9 (UART4_RX_1, UART4_TX_1)",
+          "删除 UART5 引脚定义",
+          "新增 SPI1: GPIO_SPI1_MISO(PA6), GPIO_SPI1_MOSI(PD7), GPIO_SPI1_SCK(PA5)",
+          "SPI2: PC2/PC3/PD3 → PB14/PB15/PB13",
+          "SPI3: PB4/PD6/PB3 → PB4/PB5/PB3 (MOSI改为PB5)",
+          "新增 SPI4: GPIO_SPI4_MISO(PE13), GPIO_SPI4_MOSI(PE14), GPIO_SPI4_SCK(PE12)",
+          "新增 CAN1: GPIO_CAN1_RX(PD0), GPIO_CAN1_TX(PD1)",
+          "I2C1: PB8/PB9 → PB6/PB7 (SCL=CL1, SDA=DA1, 4.7k上拉)"
+        ]
+      },
+      "board_dma_map.h": {
+        "changes": [
+          "新增 DMAMAP_SPI1_RX/TX (DMAMAP_DMA12_SPI1RX_0, DMAMAP_DMA12_SPI1TX_0)",
+          "新增 DMAMAP_SPI4_RX/TX (DMAMAP_DMA12_SPI4RX_0, DMAMAP_DMA12_SPI4TX_0)"
+        ]
+      },
+      "nuttx-config/nsh/defconfig": {
+        "changes": [
+          "ARCH_BOARD_CUSTOM_DIR 路径: micoair/h743-v2 → myboard/h743-slim",
+          "新增 CONFIG_STM32H7_SPI1=y (含DMA, buffer=2048)",
+          "新增 CONFIG_STM32H7_SPI4=y (含DMA, buffer=2048)",
+          "新增 CONFIG_STM32H7_TIM2=y (HRT定时器)",
+          "新增 CONFIG_STM32H7_TIM5=y (PWM S3-S6)",
+          "删除 CONFIG_STM32H7_UART5=y 及 UART5_RXBUFSIZE/TXBUFSIZE"
+        ]
+      },
+      "nuttx-config/bootloader/defconfig": {
+        "changes": [
+          "ARCH_BOARD_CUSTOM_DIR 路径: micoair/h743-v2 → myboard/h743-slim"
+        ]
+      },
+      "usb.c": {
+        "changes": [
+          "VBUS初始化改为条件编译: #if defined(CONFIG_STM32H7_OTGFS) && !defined(BOARD_USB_VBUS_SENSE_DISABLED)"
+        ]
+      },
+      "led.c": {
+        "changes": [
+          "g_ledmap[]: 从3元素(GREEN/BLUE/RED)改为2元素(RED/BLUE)"
+        ]
+      },
+      "spi.cpp": {
+        "changes": [
+          "完整重写: SPI1→ICM42688P(CS=PC15, DRDY=PB2), SPI2→ATXXXX OSD(CS=PB12), SPI3→外部(CS=PD4/PE2), SPI4→ICM42688P(CS=PC13, DRDY=PC14)"
+        ]
+      },
+      "timer_config.cpp": {
+        "changes": [
+          "完整重写: 12通道 PWM, TIM3_CH3/4(PB0/PB1), TIM5_CH1-4(PA0-PA3), TIM4_CH1-4(PD12-PD15), TIM15_CH1/2(PE5/PE6)"
+        ]
+      },
+      "init.c": {
+        "changes": [
+          "新增 board_read_VBUS_state() 函数, 返回1 (无VBUS检测脚)"
+        ]
+      },
+      "hw_config.h": {
+        "changes": [
+          "BOARD_VBUS 改为 BOARD_USB_VBUS_SENSE_DISABLED=1",
+          "BOARD_PIN_LED_ACTIVITY: BLUE→RED, BOARD_PIN_LED_BOOTLOADER: GREEN→BLUE"
+        ]
+      },
+      "init/rc.board_sensors": {
+        "changes": [
+          "bmi088/bmi270/spl06/qmc5883l → icm42688p(SPI1 -R 12, SPI4 -R 26) + dps310(I2C2 addr 118)"
+        ]
+      },
+      "init/rc.board_defaults": {
+        "changes": [
+          "BAT1_V_DIV: 21.12→11, 新增 BAT2_V_DIV=21"
+        ]
+      },
+      "default.px4board": {
+        "changes": [
+          "删除 ICM20602/ICM42605/MPU6000, 仅保留 ICM42688P",
+          "串口配置: GPS1=/dev/ttyS1, TEL1=/dev/ttyS2, TEL2=/dev/ttyS3, TEL3=/dev/ttyS5, TEL4=/dev/ttyS6, RC=/dev/ttyS4"
+        ]
+      }
+    }
+  },
+
+  "4_in_progress_features": {
+    "status": "编译通过，但主固件启动时崩溃(反复重启bootloop)",
+    "bootloader_status": "Bootloader正常工作 (BOARD_LOOPSPERMSEC=95150时USB COM口稳定出现)",
+    "main_firmware_status": "崩溃原因待定位，疑似SPI/I2C/GPIO初始化冲突",
+    "steps_taken": [
+      "已修复 hrt_ioctl.c 在FLAT构建中的重定义问题 (添加 #if !defined(CONFIG_BUILD_FLAT) guard)",
+      "已修复 board_critmon.c 缺少armv7-m include路径",
+      "已修复 usb.c VBUS引脚引用问题 (BOARD_USB_VBUS_SENSE_DISABLED)",
+      "已修复 led.c 引用不存在的 GPIO_nLED_GREEN",
+      "已修复 timer_config.cpp 通道数不匹配 (DIRECT_PWM_OUTPUT_CHANNELS)",
+      "已修复 PX4脚本解析器不支持C++注释问题",
+      "已修复 i2c.cpp 引用已删除的I2C1",
+      "已修复 board.h 引脚定义不匹配(SPI1/SPI4/CAN1缺失, UART2/UART4/I2C1错误)",
+      "已修复 board_dma_map.h 缺少SPI1/SPI4 DMA映射",
+      "已修复 defconfig 缺少 SPI1/SPI4/TIM2/TIM5/含UART5"
+    ]
+  },
+
+  "5_key_technical_details": {
+    "hardware_spec": {
+      "mcu": "STM32H743VIH6, BGA100",
+      "hse": "8MHz (PH0/PH1)",
+      "lse": "无外部32.768kHz晶振 (PC14/PC15已分配给IMU)",
+      "cpu_freq": "480MHz (PLL1: HSE/1*120/2)",
+      "vbus_sense": "无VBUS检测脚 (PE2=SPI3 CS2)",
+      "boot0": "10kΩ下拉, K1按键上拉到3.3V"
+    },
+    "spi_buses": {
+      "SPI1": {"device": "ICM-42688-P U6", "pins": "SCK=PA5, MISO=PA6, MOSI=PD7, CS=PC15, INT1=PB2"},
+      "SPI2": {"device": "AT7456E/MAX7456 OSD U9", "pins": "SCK=PB13, MISO=PB14, MOSI=PB15, CS=PB12"},
+      "SPI3": {"device": "External SPI", "pins": "SCK=PB3, MISO=PB4, MOSI=PB5, CS1=PD4, CS2=PE2"},
+      "SPI4": {"device": "ICM-42688-P U5", "pins": "SCK=PE12, MISO=PE13, MOSI=PE14, CS=PC13, INT1=PC14"}
+    },
+    "i2c_buses": {
+      "I2C1": {"device": "外部磁力计/外设", "pins": "SCL=PB6(CL1), SDA=PB7(DA1), 4.7kΩ上拉"},
+      "I2C2": {"device": "DPS368气压计", "pins": "SCL=PB10, SDA=PB11, addr=0x76(118)"}
+    },
+    "serial_ports": {
+      "USART1": "PA9(TX)/PA10(RX) — NuttX控制台 + MAVLink TEL1 (/dev/ttyS0)",
+      "USART2": "PD5(TX)/PD6(RX) — GPS1 (/dev/ttyS1)",
+      "USART3": "PD8(TX)/PD9(RX) — TEL1 (/dev/ttyS2)",
+      "UART4": "PB9(TX)/PB8(RX) — TEL2 (/dev/ttyS3)",
+      "USART6": "PC6(TX)/PC7(RX) — RC输入 (/dev/ttyS4), baud=57600",
+      "UART7": "PE8(TX)/PE7(RX), RTS=PE9, CTS=PE10 — TEL3 (/dev/ttyS5)",
+      "UART8": "PE1(TX)/PE0(RX) — TEL4 (/dev/ttyS6)"
+    },
+    "pwm_outputs_12ch": {
+      "S1": "TIM3_CH3, PB0",
+      "S2": "TIM3_CH4, PB1",
+      "S3": "TIM5_CH1, PA0",
+      "S4": "TIM5_CH2, PA1",
+      "S5": "TIM5_CH3, PA2",
+      "S6": "TIM5_CH4, PA3",
+      "S7": "TIM4_CH1, PD12",
+      "S8": "TIM4_CH2, PD13",
+      "S9": "TIM4_CH3, PD14",
+      "S10": "TIM4_CH4, PD15",
+      "S11": "TIM15_CH1, PE5",
+      "S12": "TIM15_CH2, PE6"
+    },
+    "adc_channels": {
+      "BAT1_V": "PC0, ADC1_IN10, 10k/1k分压, 倍率11x",
+      "BAT1_I": "PC1, ADC1_IN11, 外部ESC/电流计",
+      "BAT2_V": "PA4, ADC1_IN18, 20k/1k分压, 倍率21x (GPIO_ADC12_INP18)",
+      "BAT2_I": "PA7, ADC1_IN7, 直接输入 (GPIO_ADC12_INP7)",
+      "Airspeed": "PC4, ADC1_IN4, 20k/20k分压, 倍率2x (GPIO_ADC12_INP4)",
+      "RSSI": "PC5, ADC1_IN8, 200Ω串联 (GPIO_ADC12_INP8)"
+    },
+    "other_gpio": {
+      "LED_RED": "PE3, 低电平亮",
+      "LED_BLUE": "PE4, 低电平亮",
+      "LED_STRIP": "PA8, 数字波形",
+      "BUZZER": "PA15, 高电平响",
+      "CAN_SILENT": "PD3, 低=正常/高=静默",
+      "VIDEO_PWR": "PD10, 高电平开启",
+      "VIDEO_CAM_SEL": "PD11, 摄像头C1/C2选择",
+      "FDCAN1": "RX=PD0, TX=PD1",
+      "SDMMC1": "D0=PC8, D1=PC9, D2=PC10, D3=PC11, CLK=PC12, CMD=PD2"
+    },
+    "flash_layout": {
+      "bootloader": "0x08000000, 128KB",
+      "app_firmware": "0x08020000, ~1920KB",
+      "flash_total": "2MB (STM32H743VIH6)"
+    }
+  },
+
+  "6_important_files": {
+    "platform_fixes_outside_myboard": [
+      "platforms/nuttx/src/px4/common/hrt_ioctl.c — 添加了 #if !defined(CONFIG_BUILD_FLAT) guard (整个文件仅在NuttX protected/kernel构建时编译)",
+      "platforms/nuttx/src/px4/stm/stm32_common/board_critmon/CMakeLists.txt — 添加了 armv7-m include路径"
+    ],
+    "git_proxy_fix": "移除了全局 git config url.*.insteadof 中的 mirror.ghproxy.com 和 gitee.com/yunying-xinyi/NuttX-apps 的URL重写",
+    "gitee_mirrors": "用户手动在 gitee.com/yunying-xinyi/ 下创建了所有需要的GitHub仓库镜像，.gitmodules 中的URL通过sed直接改为Gitee地址",
+    "submodule_status": "所有关键子模块已从Gitee拉取成功 (使用git submodule update --init 或手动git clone + checkout 特定commit)"
+  },
+
+  "7_known_issues": {
+    "critical": [
+      {
+        "issue": "主固件启动后立即崩溃，导致bootloop (COM口反复出现消失)",
+        "root_cause": "待定位 — 怀疑原因: GPIO初始化冲突、SPI总线初始化时引脚冲突、或某个驱动probe失败导致hardfault",
+        "diagnostic": "Bootloader正常运行(COM口稳定出现5秒)，但主固件启动后reset循环"
+      }
+    ],
+    "minor": [
+      "IMU旋转方向(-R 12, -R 26)为Matek V3默认值，需根据实际PCB布局确认",
+      "OSD芯片型号待确认(原理图标记U9未写具体型号，疑为AT7456E/MAX7456兼容)",
+      "电流传感器BAT1_A_PER_V和BAT2_A_PER_V需根据实际ESC/电流计实测"
+    ],
+    "resolved": [
+      "hrt_ioctl.c 在FLAT构建中的函数重定义错误 — 已添加条件编译保护",
+      "board_critmon.c 找不到dwt.h — 已添加armv7-m include路径",
+      "usb.c 引用不存在的GPIO_OTGFS_VBUS — 已添加VBUS禁用保护",
+      "led.c/timer_config.cpp 引用不存在的GPIO_nLED_GREEN — 已修复",
+      "board.h 缺少SPI1/SPI4/CAN1引脚定义 — 已添加",
+      "defconfig 缺少SPI1/SPI4/TIM2/TIM5 — 已添加",
+      "defconfig 包含不存在的UART5 — 已删除",
+      "i2c.cpp 初始化已删除的I2C1 — 已保留I2C1(用户板有PB6/PB7)",
+      "git submodule 无法从GitHub拉取 — 已配置Gitee镜像"
+    ]
+  },
+
+  "8_next_steps": {
+    "immediate_priority": [
+      {
+        "step": 1,
+        "action": "重新编译 bootloader 和主固件",
+        "command": "rm -rf build/myboard_h743-slim_bootloader build/myboard_h743-slim_default && make myboard_h743-slim_bootloader && make myboard_h743-slim_default"      },
+      {
+        "step": 2,
+        "action": "DFU模式烧录 bootloader (0x08000000) 和主固件 (0x08020000)",
+        "tool": "STM32CubeProgrammer"
+      },
+      {
+        "step": 3,
+        "action": "测试USB CDC-ACM串口是否稳定出现并保持",
+        "expected": "COM口出现后应持续存在(不消失)"
+      },
+      {
+        "step": 4,
+        "action": "用串口终端(PuTTY, 115200 8N1)连接COM口查看nsh>控制台",
+        "note": "如果能看到nsh>提示符，说明基本系统正常"
+      }
+    ],
+    "if_boot_fails": [
+      "用GDB调试或添加LED闪烁来逐步定位崩溃位置",
+      "在 stm32_boardinitialize() 开头添加LED闪烁(红蓝交替)确认进入",
+      "在 board_app_initialize() 开头添加LED闪烁确认进入",
+      "逐步启用init.c中的初始化代码(注释掉所有init, 逐个添加)"
+    ],
+    "if_boot_succeeds": [
+      "通过nsh>控制台测试: sensors start 查看传感器检测",
+      "调整IMU旋转方向参数 (当前用Matek V3默认值, 需实际测试)",
+      "配置MAVLink串口和QGC连接"
+    ]
+  },
+
+  "9_constraints": {
+    "do_not_modify": [
+      "其他板子的文件 (boards/micoair/, boards/matek/ 等)",
+      "PX4核心框架代码 (cmake/, src/lib/, src/modules/ 等)",
+      "NuttX内核代码 (platforms/nuttx/NuttX/nuttx/) — 除已修改的hrt_ioctl.c外",
+      ".gitmodules 中的GitHub URL — 已改为Gitee, 不要改回"
+    ],
+    "build_notes": [
+      "编译必须在WSL Ubuntu-24.04内部执行 (使用 wsl -d Ubuntu-24.04 -- bash -c '...')",
+      "工具链: arm-none-eabi-gcc 13.2.1 (xPack)",
+      "使用 make 命令编译, make format 格式化C/C++代码",
+      "不要在CubeProgrammer中连接PX4 bootloader (协议不兼容)"
+    ],
+    "hardware_constraints": [
+      "PE2绝对不能用作USB VBUS检测 (已用于SPI3 CS2)",
+      "PC14/PC15不能启用LSE功能 (已用于IMU INT1/CS)",
+      "PA13/PA14是SWD调试口, PB3/PB4是JTAG, 不要随意改成普通GPIO",
+      "PD3上电默认高(10k上拉), CAN默认静默, 需软件拉低使能"
+    ]
+  }
+}

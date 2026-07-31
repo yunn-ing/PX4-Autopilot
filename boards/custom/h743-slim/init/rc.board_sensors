@@ -1,0 +1,20 @@
+#!/bin/sh
+#
+# board specific sensors init
+#
+# Custom H743-Slim:
+#   - Dual ICM42688P on SPI1 and SPI4
+#   - DPS368 barometer on I2C2 (address 0x76)
+#   - No on-board magnetometer
+#------------------------------------------------------------------------------
+
+board_adc start
+
+# SPI1 ICM-42688P, rotation 12 (verify on hardware)
+icm42688p -s -b 1 -R 12 start
+
+# SPI4 ICM-42688P, rotation 26 (verify on hardware)
+icm42688p -s -b 4 -R 26 start
+
+# I2C2 DPS368 barometer at address 0x76 (118 decimal)
+dps310 -I -a 118 start
