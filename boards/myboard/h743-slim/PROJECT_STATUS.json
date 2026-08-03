@@ -1,0 +1,30 @@
+{
+  "status": "WORKING_BASELINE — QGC可识别陀螺仪+加速度计，BMI088双通道正常，LED待修复",
+  "date": "2026-08-03",
+  "working": {
+    "imu": {
+      "bmi088_accel": {"bus": "SPI2", "cs": "PD4", "drdy": "PC14", "status": "OK"},
+      "bmi088_gyro": {"bus": "SPI2", "cs": "PD5", "drdy": "PC15", "status": "OK", "note": "需要 -f 1000 -m 3"},
+      "bmi270": {"bus": "SPI3", "cs": "PA15", "drdy": "PB7", "status": "注册但未启用"}
+    },
+    "barometer": {"chip": "DPS368", "bus": "I2C2", "addr": "0x77", "status": "OK"},
+    "qgc_connection": "USB连接正常，可识别传感器",
+    "spi_frequency_mode": "BMI088 需要 -f 1000 -m 3 (1MHz, SPI Mode 3)"
+  },
+  "not_working": {
+    "led_serial": "连接串口的LED不亮 — 待排查PE3/PE4 GPIO或LED驱动行为",
+    "bmi088_gyro_without_flags": "不带 -f 1000 -m 3 时 gyro 无法启动"
+  },
+  "key_config": {
+    "spi.cpp": "SPI2: BMI088 accel(PD4,PC14)+gyro(PD5,PC15), SPI3: BMI270(PA15,PB7)",
+    "rc.board_sensors": "bmi088 -G -s -b 2 -f 1000 -m 3 -R 6 / bmi088 -A -s -b 2 -f 1000 -m 3 -R 6 / dps310 -I -a 119",
+    "board.h_spi2": "MISO=PC2 MOSI=PC3 SCK=PD3",
+    "board.h_spi3": "MISO=PB4 MOSI=PD6 SCK=PB3",
+    "board.h_usart2": "TX=PA2 RX=PA3 (原PD5/PD6已修复，释放了BMI088 CS和SPI3 MOSI冲突)",
+    "board.h_lse": "LSE removed — PC14/PC15 free for BMI088 DRDY",
+    "defconfig_spi": "仅SPI2+SPI3+DMA, SPI1/SPI4已禁用",
+    "buzzer": "PD15 (原PA15已释放给BMI270 CS)",
+    "can_gpio": "CAN1_TX/RX/SILENT_S0 已从 GPIO init list 移除 (PD3冲突已解除)",
+    "pwm": "9通道: TIM3(PB0,PB1), TIM5(PA0,PA1), TIM4(PD12,PD13,PD14), TIM15(PE5,PE6)"
+  }
+}

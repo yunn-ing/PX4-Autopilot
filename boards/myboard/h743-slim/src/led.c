@@ -64,8 +64,9 @@ __END_DECLS
 
 #  define xlat(p) (p)
 static uint32_t g_ledmap[] = {
-	GPIO_nLED_RED,     // Indexed by LED_RED
-	GPIO_nLED_BLUE,    // Indexed by LED_BLUE
+	GPIO_nLED_RED,     // LED_RED = 0
+	GPIO_nLED_BLUE,    // LED_BLUE = 1
+	GPIO_nLED_GREEN,   // LED_GREEN = 2
 };
 
 __EXPORT void led_init(void)
