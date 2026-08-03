@@ -70,7 +70,7 @@
 #define STM32_HSI_FREQUENCY     16000000ul
 #define STM32_LSI_FREQUENCY     32000
 #define STM32_HSE_FREQUENCY     STM32_BOARD_XTAL
-#define STM32_LSE_FREQUENCY     32768
+/* LSE not installed — PC14/PC15 used as BMI088 DRDY */
 
 /* Main PLL Configuration.
  *
@@ -354,9 +354,9 @@
 #define GPIO_USART1_RX   GPIO_USART1_RX_2   /* PA10 */
 #define GPIO_USART1_TX   GPIO_USART1_TX_2   /* PA9  */
 
-/* USART2: PD5(TX) PD6(RX) */
-#define GPIO_USART2_RX   GPIO_USART2_RX_2   /* PD6  */
-#define GPIO_USART2_TX   GPIO_USART2_TX_2   /* PD5  */
+/* USART2: PA2(TX) PA3(RX) */
+#define GPIO_USART2_RX   GPIO_USART2_RX_1   /* PA3  */
+#define GPIO_USART2_TX   GPIO_USART2_TX_1   /* PA2  */
 
 /* USART3: PD8(TX) PD9(RX) */
 #define GPIO_USART3_RX   GPIO_USART3_RX_3   /* PD9  */
@@ -381,29 +381,19 @@
 
 /* SPI
  *
- * SPI1: IMU U6 ICM-42688-P, SCK=PA5 MISO=PA6 MOSI=PD7
- * SPI2: OSD U9 AT7456E,       SCK=PB13 MISO=PB14 MOSI=PB15
- * SPI3: External SPI,          SCK=PB3 MISO=PB4 MOSI=PB5
- * SPI4: IMU U5 ICM-42688-P,   SCK=PE12 MISO=PE13 MOSI=PE14
+ * SPI2: BMI088 accel+gyro, SCK=PD3 MISO=PC2 MOSI=PC3
+ * SPI3: BMI270 accel+gyro, SCK=PB3 MISO=PB4 MOSI=PD6
  */
 
 #define ADJ_SLEW_RATE(p) (((p) & ~GPIO_SPEED_MASK) | (GPIO_SPEED_2MHz))
 
-#define GPIO_SPI1_MISO   GPIO_SPI1_MISO_1               /* PA6  */
-#define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_2               /* PD7  */
-#define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_1) /* PA5  */
-
-#define GPIO_SPI2_MISO   GPIO_SPI2_MISO_1               /* PB14 */
-#define GPIO_SPI2_MOSI   GPIO_SPI2_MOSI_1               /* PB15 */
-#define GPIO_SPI2_SCK    ADJ_SLEW_RATE(GPIO_SPI2_SCK_1) /* PB13 */
+#define GPIO_SPI2_MISO   GPIO_SPI2_MISO_2               /* PC2  */
+#define GPIO_SPI2_MOSI   GPIO_SPI2_MOSI_3               /* PC3  */
+#define GPIO_SPI2_SCK    ADJ_SLEW_RATE(GPIO_SPI2_SCK_5) /* PD3  */
 
 #define GPIO_SPI3_MISO   GPIO_SPI3_MISO_1               /* PB4  */
-#define GPIO_SPI3_MOSI   GPIO_SPI3_MOSI_1               /* PB5  */
+#define GPIO_SPI3_MOSI   GPIO_SPI3_MOSI_1               /* PD6  */
 #define GPIO_SPI3_SCK    ADJ_SLEW_RATE(GPIO_SPI3_SCK_1) /* PB3  */
-
-#define GPIO_SPI4_MISO   GPIO_SPI4_MISO_1               /* PE13 */
-#define GPIO_SPI4_MOSI   GPIO_SPI4_MOSI_1               /* PE14 */
-#define GPIO_SPI4_SCK    ADJ_SLEW_RATE(GPIO_SPI4_SCK_1) /* PE12 */
 
 /* CAN1: FDCAN1 RX=PD0 TX=PD1 */
 #define GPIO_CAN1_RX     GPIO_CAN1_RX_1    /* PD0  */

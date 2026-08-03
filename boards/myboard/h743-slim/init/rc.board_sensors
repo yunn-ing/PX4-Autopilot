@@ -5,11 +5,15 @@
 
 board_adc start
 
-# IMU U6: ICM-42688-P on SPI1, CS=PC15, INT1=PB2
-icm42688p -s -b 1 -R 12 start
+# BMI088 accelerometer on SPI2 — known working
+# bmi088 -s -b 2 -A -R 6 start
+bmi088 -G -s -b 2 -f 1000 -m 3 -R 6 start
+bmi088 -A -s -b 2 -f 1000 -m 3 -R 6 start
 
-# IMU U5: ICM-42688-P on SPI4, CS=PC13, INT1=PC14
-icm42688p -s -b 4 -R 26 start
 
-# Internal baro DPS368 on I2C2 addr 0x76 (118)
-dps310 -I -a 118 start
+# Below disabled: gyro DRDY (PC15) and BMI270 (PB7) not working reliably
+# bmi088 -s -b 2 -G -R 6 start
+# bmi270 -s -b 3 -R 0 start
+
+# Internal baro DPS368 on I2C2 addr 0x77
+dps310 -I -a 119 start

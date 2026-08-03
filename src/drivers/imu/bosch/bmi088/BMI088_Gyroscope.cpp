@@ -70,6 +70,8 @@ void BMI088_Gyroscope::print_status()
 	I2CSPIDriverBase::print_status();
 
 	PX4_INFO("FIFO empty interval: %d us (%.1f Hz)", _fifo_empty_interval_us, 1e6 / _fifo_empty_interval_us);
+	PX4_INFO("DRDY operation: %s",
+	 _data_ready_interrupt_enabled ? "interrupt" : "polling");
 
 	perf_print_counter(_bad_register_perf);
 	perf_print_counter(_bad_transfer_perf);
@@ -90,6 +92,20 @@ int BMI088_Gyroscope::probe()
 
 	return PX4_OK;
 }
+
+// int BMI088_Gyroscope::probe()
+// {
+//     const uint8_t chipid = RegisterRead(Register::GYRO_CHIP_ID);
+
+//     PX4_ERR("BMI088 gyro probe CHIP_ID = 0x%02x", chipid);
+
+//     if (chipid != ID) {
+//         return PX4_ERROR;
+//     }
+
+//     return PX4_OK;
+// }
+
 
 void BMI088_Gyroscope::RunImpl()
 {
