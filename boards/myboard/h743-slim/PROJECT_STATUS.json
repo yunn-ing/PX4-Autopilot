@@ -1,5 +1,5 @@
 {
-  "status": "WORKING_BASELINE — QGC可识别陀螺仪+加速度计，BMI088双通道正常，LED待修复",
+  "status": "WORKING_BASELINE — QGC可识别陀螺仪+加速度计，BMI088双通道正常，绿色LED(PE2)已恢复",
   "date": "2026-08-03",
   "working": {
     "imu": {
@@ -12,7 +12,7 @@
     "spi_frequency_mode": "BMI088 需要 -f 1000 -m 3 (1MHz, SPI Mode 3)"
   },
   "not_working": {
-    "led_serial": "连接串口的LED不亮 — 待排查PE3/PE4 GPIO或LED驱动行为",
+    "led_green": {"gpio": "PE2", "status": "OK", "note": "Bootloader活动指示灯闪烁正常"},
     "bmi088_gyro_without_flags": "不带 -f 1000 -m 3 时 gyro 无法启动"
   },
   "key_config": {

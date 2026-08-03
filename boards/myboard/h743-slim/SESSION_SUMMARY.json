@@ -1,0 +1,141 @@
+{
+  "session": {
+    "date": "2026-08-03",
+    "description": "PX4移植到TOFKH743_V1(MICO AIR H743 V2)的IMU配置、SPI调试和LED修复",
+    "goal": "配置BMI088+BMI270双IMU，修复SPI通信和系统状态灯"
+  },
+
+  "project": {
+    "name": "myboard H743-Slim PX4固件移植",
+    "board": "TOFKH743_V1 (MICO AIR H743 V2)",
+    "mcu": "STM32H743VIT6, 480MHz, Flash 2MB, RAM 1MB",
+    "based_on": "boards/micoair/h743-v2",
+    "px4_dir": "boards/myboard/h743-slim"
+  },
+
+  "completed_features": {
+    "build": "bootloader + 主固件编译通过，Flash 94.68% (1861KB/1920KB)",
+    "qgc_connection": "QGC通过USB CDC-ACM连接正常，可识别传感器",
+    "bmi088_accel": {"bus": "SPI2", "cs": "PD4", "drdy": "PC14", "flags": "-f 1000 -m 3", "status": "OK"},
+    "bmi088_gyro": {"bus": "SPI2", "cs": "PD5", "drdy": "PC15", "flags": "-f 1000 -m 3", "status": "OK"},
+    "barometer": {"chip": "DPS368", "bus": "I2C2", "addr": "0x77", "driver": "dps310 -I -a 119", "status": "OK"},
+    "bootloader": "myboard_h743-slim_bootloader编译通过，PID=0x0038"
+  },
+
+  "in_progress_features": {
+    "bmi270": {"bus": "SPI3", "cs": "PA15", "drdy": "PB7", "note": "已注册spi.cpp但未在rc.board_sensors启用", "issue": "DRDY(PB7)有脉冲但数据不更新，FIFO错误累积"},
+    "led_green": {"gpio": "PE2", "note": "刚添加到board_config.h/led.c/hw_config.h，待编译测试", "bootloader_activity": true}
+  },
+
+  "known_issues": [
+    {"id": 1, "item": "LED绿色PE2", "desc": "刚添加GPIO_nLED_GREEN，hw_config.h改为Activity=GREEN/Bootloader=RED，待编译测试"},
+    {"id": 2, "item": "BMI270不工作", "desc": "SPI3注册正确，PB7 DRDY有脉冲，但数据不更新，FIFO错误累积(overflow/reset/missed)"},
+    {"id": 3, "item": "BMI088需要特殊SPI参数", "desc": "默认速率/模式不工作，必须 -f 1000 -m 3 (1MHz, SPI Mode 3)"},
+    {"id": 4, "item": "无磁力计", "desc": "板载QMC5883L(0x0D)未启用，SYS_HAS_MAG需设为0"},
+    {"id": 5, "item": "I2C1引脚不对", "desc": "硬件=PB8/PB9 (5.1kΩ上拉至5V)，软件=PB6/PB7"},
+    {"id": 6, "item": "UART4引脚不对", "desc": "硬件=PA0/PA1 (TELEM2)，软件=PB9/PB8"},
+    {"id": 7, "item": "PWM定时器不对", "desc": "硬件M1-M4=TIM1(PE14/PE13/PE11/PE9)，软件=TIM5(PA0-PA3)"},
+    {"id": 8, "item": "PA8接地", "desc": "经R5 0Ω直接接GND，不可用作LED_STRIP或VBUS检测"},
+    {"id": 9, "item": "CAN不存在", "desc": "硬件无CAN收发器，已从GPIO init list移除"},
+    {"id": 10, "item": "NuttX缓存污染", "desc": "修改defconfig后必须清理platforms/nuttx/NuttX/nuttx/.config和.o文件"}
+  ],
+
+  "key_files": {
+    "boards/myboard/h743-slim/src/spi.cpp": {
+      "role": "SPI设备注册",
+      "content": "SPI2: BMI088 accel(CS=PD4,DRDY=PC14) + gyro(CS=PD5,DRDY=PC15); SPI3: BMI270(CS=PA15,DRDY=PB7)"
+    },
+    "boards/myboard/h743-slim/init/rc.board_sensors": {
+      "role": "传感器自启动脚本",
+      "content": "bmi088 -G -s -b 2 -f 1000 -m 3 -R 6 start / bmi088 -A -s -b 2 -f 1000 -m 3 -R 6 start / dps310 -I -a 119 start"
+    },
+    "boards/myboard/h743-slim/nuttx-config/include/board.h": {
+      "role": "NuttX引脚复用定义",
+      "spi": "SPI2: MISO=PC2 MOSI=PC3 SCK=PD3; SPI3: MISO=PB4 MOSI=PD6 SCK=PB3",
+      "usart2": "TX=PA2 RX=PA3 (从PD5/PD6修正)",
+      "lse": "已删除STM32_LSE_FREQUENCY (PC14/PC15用于BMI088 DRDY)"
+    },
+    "boards/myboard/h743-slim/src/board_config.h": {
+      "role": "板级GPIO/ADC/PWM/LED定义",
+      "leds": "GREEN=PE2, RED=PE3, BLUE=PE4 (低有效), BOARD_HAS_CONTROL_STATUS_LEDS=3",
+      "buzzer": "PD15 (从PA15修正，释放给BMI270 CS)",
+      "pwm": "DIRECT_PWM_OUTPUT_CHANNELS=9",
+      "gpio_init_list": "ADC + GREEN/RED/BLUE LED + TONE_ALARM + VIDEO_PWR/CAM (已移除CAN)"
+    },
+    "boards/myboard/h743-slim/src/led.c": {
+      "role": "LED后端驱动",
+      "g_ledmap": "{GPIO_nLED_RED, GPIO_nLED_BLUE, GPIO_nLED_GREEN}"
+    },
+    "boards/myboard/h743-slim/src/hw_config.h": {
+      "role": "Bootloader配置",
+      "led": "BOARD_PIN_LED_ACTIVITY=GPIO_nLED_GREEN(PE2), BOARD_PIN_LED_BOOTLOADER=GPIO_nLED_RED(PE3), LED_ON=0, LED_OFF=1"
+    },
+    "boards/myboard/h743-slim/src/timer_config.cpp": {
+      "role": "PWM定时器配置",
+      "channels": "TIM3:CH3(PB0)/CH4(PB1), TIM5:CH1(PA0)/CH2(PA1), TIM4:CH1(PD12)/CH2(PD13)/CH3(PD14), TIM15:CH1(PE5)/CH2(PE6) = 9通道"
+    },
+    "boards/myboard/h743-slim/default.px4board": {
+      "role": "PX4模块选择",
+      "imu": "CONFIG_DRIVERS_IMU_BOSCH_BMI088=y, CONFIG_DRIVERS_IMU_BOSCH_BMI270=y",
+      "baro": "CONFIG_DRIVERS_BAROMETER_DPS310=y"
+    },
+    "boards/myboard/h743-slim/nuttx-config/nsh/defconfig": {
+      "role": "NuttX内核配置",
+      "spi": "仅SPI2+SPI3+DMA (SPI1/SPI4已禁用)"
+    },
+    "boards/myboard/h743-slim/HARDWARE_SPEC.md": {
+      "role": "硬件规格文档(已根据my_hardware.md原理图校正)",
+      "note": "参照TOFKH743_V1原理图V1.0"
+    },
+    "boards/myboard/h743-slim/PROJECT_STATUS.json": {
+      "role": "项目进度追踪"
+    },
+    "boards/myboard/h743-slim/my_hardware.md": {
+      "role": "原理图硬件参数提取(权威硬件参考)",
+      "note": "基于H743.pdf原理图第1-4页，用户实机确认SPL06地址0x77"
+    }
+  },
+
+  "spi_pin_mapping": {
+    "SPI2_BMI088": {"sck": "PD3(AF5)", "miso": "PC2(AF5)", "mosi": "PC3(AF5)", "cs_acc": "PD4", "cs_gyr": "PD5", "drdy_acc": "PC14", "drdy_gyr": "PC15"},
+    "SPI3_BMI270": {"sck": "PB3(AF6)", "miso": "PB4(AF6)", "mosi": "PD6(AF5)", "cs": "PA15", "drdy": "PB7"}
+  },
+
+  "bugs_fixed_during_session": [
+    {"bug": "board.h SPI1_MOSI宏错误", "fix": "GPIO_SPI1_MOSI_2(PB5)→GPIO_SPI1_MOSI_3(PD7)", "note": "后被废弃(改用BMI088+BMI270, SPI1/SPI4已禁用)"},
+    {"bug": "USART2占PD5/PD6与BMI088 CS/SPI3 MOSI冲突", "fix": "USART2移到PA2/PA3"},
+    {"bug": "STM32_LSE_FREQUENCY启用不存在的LSE", "fix": "删除定义(LSE未安装，PC14/PC15需用于BMI088 DRDY)"},
+    {"bug": "CAN GPIO(PD0/PD1/PD3)与SPI2_SCK/Barometer SDO冲突", "fix": "从PX4_GPIO_INIT_LIST移除CAN GPIO"},
+    {"bug": "NuttX旧.o文件/.config缓存导致SPI1/SPI4无法禁用", "fix": "make distclean + 清理platforms/nuttx/NuttX/nuttx/.config和.o文件"},
+    {"bug": "BMI088 gyro WHO_AM_I探测失败", "fix": "添加 -f 1000 -m 3 参数(降低SPI频率到1MHz, SPI Mode 3)"}
+  ],
+
+  "constraints": {
+    "do_not_modify": ["platforms/nuttx/NuttX/ (NuttX上游)", "boards/micoair/h743-v2/ (基线)", "boards/matek/h743-slim/ (参考)"],
+    "pins": {
+      "PA8": "经0Ω接地，不可用作LED_STRIP或VBUS",
+      "PB4": "NJTRST调试阶段保留",
+      "PA13/PA14": "SWD保留",
+      "PC14/PC15": "LSE未安装，用于BMI088 DRDY"
+    },
+    "build_clean": "修改defconfig后需清理NuttX缓存: rm -f platforms/nuttx/NuttX/nuttx/.config platforms/nuttx/NuttX/nuttx/defconfig + make distclean"
+  },
+
+  "next_steps": [
+    "1. 编译测试绿色LED(PE2): make myboard_h743-slim_bootloader && make myboard_h743-slim_default",
+    "2. 烧录bootloader+主固件，验证bootloader阶段绿色LED闪烁",
+    "3. param set SYS_HAS_MAG 0 && param save",
+    "4. 启动BMI270调试(DRDY PB7)或标记为不启用",
+    "5. 修正I2C1引脚(PB6/PB7→PB8/PB9)",
+    "6. 修正UART4引脚(PB9/PB8→PA0/PA1)",
+    "7. 修正PWM定时器(TIM5→TIM1 for M1-M4)",
+    "8. 分配独立USB VID/PID和Board ID(发布前)"
+  ],
+
+  "build_commands": {
+    "bootloader": "make myboard_h743-slim_bootloader",
+    "firmware": "make myboard_h743-slim_default",
+    "clean_rebuild": "rm -rf build/myboard_h743-slim_default && make myboard_h743-slim_default",
+    "clean_all": "rm -f platforms/nuttx/NuttX/nuttx/.config platforms/nuttx/NuttX/nuttx/defconfig && cd platforms/nuttx/NuttX/nuttx && make distclean && cd /root/PX4-Autopilot && rm -rf build/myboard_h743-slim_default"
+  }
+}
