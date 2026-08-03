@@ -32,9 +32,9 @@
     {"id": 2, "item": "BMI270不工作", "desc": "SPI3注册正确，PB7 DRDY有脉冲，但数据不更新，FIFO错误累积(overflow/reset/missed)"},
     {"id": 3, "item": "BMI088需要特殊SPI参数", "desc": "默认速率/模式不工作，必须 -f 1000 -m 3 (1MHz, SPI Mode 3)"},
     {"id": 4, "item": "无磁力计", "desc": "板载QMC5883L(0x0D)未启用，SYS_HAS_MAG需设为0"},
-    {"id": 5, "item": "I2C1引脚不对", "desc": "硬件=PB8/PB9 (5.1kΩ上拉至5V)，软件=PB6/PB7"},
-    {"id": 6, "item": "UART4引脚不对", "desc": "硬件=PA0/PA1 (TELEM2)，软件=PB9/PB8"},
-    {"id": 7, "item": "PWM定时器不对", "desc": "硬件M1-M4=TIM1(PE14/PE13/PE11/PE9)，软件=TIM5(PA0-PA3)"},
+    {"id": 5, "item": "I2C1引脚已修正", "desc": "board.h已修正为PB8/PB9 (5.1kΩ上拉至5V)，待编译测试", "status": "fixed"},
+    {"id": 6, "item": "UART4引脚已修正", "desc": "board.h已修正为PA0/PA1 (TELEM2)，UART5已添加(PB6/PB5, TELEM3)，待编译测试", "status": "fixed"},
+    {"id": 7, "item": "PWM定时器已修正", "desc": "timer_config.cpp已修正为TIM1(PE14/PE13/PE11/PE9) M1-M4，通道数10，待编译测试", "status": "fixed"},
     {"id": 8, "item": "PA8接地", "desc": "经R5 0Ω直接接GND，不可用作LED_STRIP或VBUS检测"},
     {"id": 9, "item": "CAN不存在", "desc": "硬件无CAN收发器，已从GPIO init list移除"},
     {"id": 10, "item": "NuttX缓存污染", "desc": "修改defconfig后必须清理platforms/nuttx/NuttX/nuttx/.config和.o文件"}
@@ -71,8 +71,8 @@
       "led": "BOARD_PIN_LED_ACTIVITY=GPIO_nLED_GREEN(PE2), BOARD_PIN_LED_BOOTLOADER=GPIO_nLED_RED(PE3), LED_ON=0, LED_OFF=1"
     },
     "boards/myboard/h743-slim/src/timer_config.cpp": {
-      "role": "PWM定时器配置",
-      "channels": "TIM3:CH3(PB0)/CH4(PB1), TIM5:CH1(PA0)/CH2(PA1), TIM4:CH1(PD12)/CH2(PD13)/CH3(PD14), TIM15:CH1(PE5)/CH2(PE6) = 9通道"
+      "role": "PWM定时器配置 (已修正为硬件通道映射)",
+      "channels": "TIM1:CH4(PE14,M1)/CH3(PE13,M2)/CH2(PE11,M3)/CH1(PE9,M4), TIM3:CH4(PB1,M5)/CH3(PB0,M6), TIM4:CH1(PD12,M7)/CH2(PD13,M8), TIM15:CH1(PE5,M9)/CH2(PE6,M10) = 10通道"
     },
     "boards/myboard/h743-slim/default.px4board": {
       "role": "PX4模块选择",
@@ -122,14 +122,15 @@
   },
 
   "next_steps": [
-    "1. 编译测试绿色LED(PE2): make myboard_h743-slim_bootloader && make myboard_h743-slim_default",
-    "2. 烧录bootloader+主固件，验证bootloader阶段绿色LED闪烁",
-    "3. param set SYS_HAS_MAG 0 && param save",
-    "4. 启动BMI270调试(DRDY PB7)或标记为不启用",
-    "5. 修正I2C1引脚(PB6/PB7→PB8/PB9)",
-    "6. 修正UART4引脚(PB9/PB8→PA0/PA1)",
-    "7. 修正PWM定时器(TIM5→TIM1 for M1-M4)",
-    "8. 分配独立USB VID/PID和Board ID(发布前)"
+    "1. 编译测试通道映射修正: make myboard_h743-slim_default (验证TIM1/UART4/UART5/I2C1修正)",
+    "2. 烧录测试固件，验证M1-M10 PWM输出正确(用示波器或舵机测试)",
+    "3. 编译测试绿色LED(PE2): make myboard_h743-slim_bootloader && make myboard_h743-slim_default",
+    "4. 烧录bootloader+主固件，验证bootloader阶段绿色LED闪烁",
+    "5. param set SYS_HAS_MAG 0 && param save",
+    "6. 启动BMI270调试(DRDY PB7)或标记为不启用",
+    "7. 验证I2C1(PB8/PB9)外接GPS/磁力计功能正常",
+    "8. 验证UART4(PA0/PA1, TELEM2)和UART5(PB6/PB5, TELEM3)通信正常",
+    "9. 分配独立USB VID/PID和Board ID(发布前)"
   ],
 
   "build_commands": {

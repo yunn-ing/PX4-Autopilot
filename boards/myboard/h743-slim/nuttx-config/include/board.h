@@ -362,9 +362,13 @@
 #define GPIO_USART3_RX   GPIO_USART3_RX_3   /* PD9  */
 #define GPIO_USART3_TX   GPIO_USART3_TX_3   /* PD8  */
 
-/* UART4: PB9(TX) PB8(RX) */
-#define GPIO_UART4_RX    GPIO_UART4_RX_1    /* PB8  */
-#define GPIO_UART4_TX    GPIO_UART4_TX_1    /* PB9  */
+/* UART4: PA0(TX) PA1(RX) */
+#define GPIO_UART4_RX    GPIO_UART4_RX_3    /* PA1  */
+#define GPIO_UART4_TX    GPIO_UART4_TX_3    /* PA0  */
+
+/* UART5: PB6(TX) PB5(RX) */
+#define GPIO_UART5_RX    GPIO_UART5_RX_2    /* PB5  */
+#define GPIO_UART5_TX    GPIO_UART5_TX_2    /* PB6  */
 
 /* USART6: PC6(TX) PC7(RX) */
 #define GPIO_USART6_RX   GPIO_USART6_RX_1   /* PC7  */
@@ -401,15 +405,15 @@
 
 /* I2C
  *
- * I2C1: External mag/peripherals, SCL=PB6(CL1) SDA=PB7(DA1), 4.7k pullup
- * I2C2: DPS368 barometer,           SCL=PB10 SDA=PB11
+ * I2C1: External mag/peripherals, SCL=PB8 SDA=PB9, 5.1k pullup to +5V
+ * I2C2: SPL06 + QMC5883L,           SCL=PB10 SDA=PB11
  */
 
-#define GPIO_I2C1_SCL GPIO_I2C1_SCL_1       /* PB6  */
-#define GPIO_I2C1_SDA GPIO_I2C1_SDA_1       /* PB7  */
+#define GPIO_I2C1_SCL GPIO_I2C1_SCL_2       /* PB8  */
+#define GPIO_I2C1_SDA GPIO_I2C1_SDA_2       /* PB9  */
 
-#define GPIO_I2C1_SCL_GPIO                  (GPIO_OUTPUT | GPIO_OPENDRAIN | GPIO_SPEED_50MHz | GPIO_OUTPUT_SET | GPIO_PORTB | GPIO_PIN6)
-#define GPIO_I2C1_SDA_GPIO                  (GPIO_OUTPUT | GPIO_OPENDRAIN | GPIO_SPEED_50MHz | GPIO_OUTPUT_SET | GPIO_PORTB | GPIO_PIN7)
+#define GPIO_I2C1_SCL_GPIO                  (GPIO_OUTPUT | GPIO_OPENDRAIN | GPIO_SPEED_50MHz | GPIO_OUTPUT_SET | GPIO_PORTB | GPIO_PIN8)
+#define GPIO_I2C1_SDA_GPIO                  (GPIO_OUTPUT | GPIO_OPENDRAIN | GPIO_SPEED_50MHz | GPIO_OUTPUT_SET | GPIO_PORTB | GPIO_PIN9)
 
 #define GPIO_I2C2_SCL GPIO_I2C2_SCL_1       /* PB10 */
 #define GPIO_I2C2_SDA GPIO_I2C2_SDA_1       /* PB11 */

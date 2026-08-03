@@ -114,7 +114,7 @@
 
 /* PWM
  */
-#define DIRECT_PWM_OUTPUT_CHANNELS   9
+#define DIRECT_PWM_OUTPUT_CHANNELS   10
 #define DIRECT_INPUT_TIMER_CHANNELS  12
 
 #define BOARD_HAS_PWM  DIRECT_PWM_OUTPUT_CHANNELS
@@ -135,7 +135,7 @@
 #define HRT_TIMER_CHANNEL       1
 
 /* RC Serial port — USART6 (PC6/PC7) */
-#define RC_SERIAL_PORT          "/dev/ttyS4"
+#define RC_SERIAL_PORT          "/dev/ttyS5"
 #define BOARD_SUPPORTS_RC_SERIAL_PORT_OUTPUT
 
 /* SD Card */
