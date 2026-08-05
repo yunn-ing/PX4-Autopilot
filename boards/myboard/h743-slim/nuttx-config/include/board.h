@@ -363,8 +363,8 @@
 #define GPIO_USART3_TX   GPIO_USART3_TX_3   /* PD8  */
 
 /* UART4: PA0(TX) PA1(RX) */
-#define GPIO_UART4_RX    GPIO_UART4_RX_3    /* PA1  */
-#define GPIO_UART4_TX    GPIO_UART4_TX_3    /* PA0  */
+#define GPIO_UART4_RX    GPIO_UART4_RX_2    /* PA1  */
+#define GPIO_UART4_TX    GPIO_UART4_TX_2    /* PA0  */
 
 /* UART5: PB6(TX) PB5(RX) */
 #define GPIO_UART5_RX    GPIO_UART5_RX_2    /* PB5  */
