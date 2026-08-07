@@ -5,15 +5,30 @@
 
 board_adc start
 
-# BMI088 accelerometer on SPI2 — known working
-# bmi088 -s -b 2 -A -R 6 start
-bmi088 -G -s -b 2 -f 1000 -m 3 -R 6 start
-bmi088 -A -s -b 2 -f 1000 -m 3 -R 6 start
+# ---------------------------------------------------------
+# IMU #0 : BMI088 on SPI2
+# ---------------------------------------------------------
+
+bmi088 -s -b 2 -A -f 1000 -m 3 -R 6 start
+bmi088 -s -b 2 -G -f 1000 -m 3 -R 6 start
 
 
-# Below disabled: gyro DRDY (PC15) and BMI270 (PB7) not working reliably
-# bmi088 -s -b 2 -G -R 6 start
-# bmi270 -s -b 3 -R 0 start
+# ---------------------------------------------------------
+# IMU #1 : BMI270 on SPI3
+# ---------------------------------------------------------
 
-# Internal baro DPS368 on I2C2 addr 0x77
+bmi270 -s -b 3 -R 0 start
+
+
+# ---------------------------------------------------------
+# BAROMETER : DPS368 on I2C2 addr 0x77
+# ---------------------------------------------------------
+
 dps310 -I -a 119 start
+
+
+# ---------------------------------------------------------
+# INTERNAL MAG : QMC5883L on I2C2, addr 0x0D
+# ---------------------------------------------------------
+
+qmc5883l -I -a 0x0D -R 4 start
