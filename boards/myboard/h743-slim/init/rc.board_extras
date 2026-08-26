@@ -5,3 +5,17 @@
 
 # enable onboard OSD chip
 # atxxxx start -s
+
+# R900 data link on TEL2 (/dev/ttyS3): stream the telemetry set needed by the
+# ground-side R900 radio. Same set as the SD-card extras.txt so it is baked
+# into the firmware and survives a bare board / empty SD card.
+set +e
+mavlink stream -d /dev/ttyS3 -s HEARTBEAT -r 1
+mavlink stream -d /dev/ttyS3 -s GLOBAL_POSITION_INT -r 10
+mavlink stream -d /dev/ttyS3 -s ATTITUDE -r 5
+mavlink stream -d /dev/ttyS3 -s GPS_RAW_INT -r 1
+mavlink stream -d /dev/ttyS3 -s SYS_STATUS -r 1
+mavlink stream -d /dev/ttyS3 -s BATTERY_STATUS -r 1
+mavlink stream -d /dev/ttyS3 -s STATUSTEXT -r 0
+mavlink stream -d /dev/ttyS3 -s MISSION_CURRENT -r 0
+set -e
